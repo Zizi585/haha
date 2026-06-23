@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS级智能简历系统 - 尊享蓝灰版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: #f3f4f6;
+            color: #334155;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        /* A4 标准纸张严格排版 */
+        .resume-container {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            margin: 0 auto;
+            position: relative;
+            box-sizing: border-box;
+            padding: 16mm 18mm; /* 优化边距，匹配大气模板 */
+        }
+
+        .avoid-break {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #475569;
+            box-shadow: 0 0 0 2px rgba(71, 85, 105, 0.1);
+        }
+
+        /* 自动匹配起止时间的高亮样式（蓝灰主题微调） */
+        .auto-date-highlight {
+            color: #1e293b;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* 打印无损导出核心 CSS 解决方案 */
+        @media print {
+            body { background: white; margin: 0; padding: 0; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            main { grid-template-columns: 1fr !important; padding: 0 !important; gap: 0 !important; max-width: 100% !important; }
+            .resume-container { 
+                box-shadow: none; 
+                margin: 0; 
+                padding: 16mm 18mm;
+                width: 210mm;
+                min-height: 297mm;
+                height: auto;
+            }
+            @page { size: A4 portrait; margin: 0; }
+        }
+        
+        /* 蓝灰大气模板核心段落视觉设计 */
+        .section-title {
+            color: #1e293b;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            position: relative;
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background-color: #e2e8f0;
+        }
+        .section-title::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 35px;
+            height: 2.5px;
+            background-color: #334155; /* 经典深蓝灰主色线 */
+            z-index: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <header class="bg-white border-b border-slate-200 py-3 px-6 sticky top-0 z-50 shadow-sm no-print flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <svg class="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+            <h1 class="text-lg font-bold text-slate-800">蓝灰大气 · 智能格式简历构建器</h1>
+            <span class="bg-slate-100 text-slate-700 border border-slate-300 text-xs px-2 py-0.5 rounded font-medium ml-2">智能加粗 & 格式无损导出版</span>
+        </div>
+        <button onclick="exportToPDF()" class="px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            系统级无损导出 PDF
+        </button>
+    </header>
+
+    <main class="max-w-[1650px] mx-auto p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-[480px_1fr] gap-6 items-start">
+        
+        <aside class="no-print bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[calc(100vh-100px)] sticky top-[80px]">
+            <div class="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6z"></path></svg>
+                    内容编排面板
+                </h2>
+                <span class="text-[11px] text-slate-400">输入框不包含示例，请放心填写</span>
+            </div>
+            
+            <div class="p-5 overflow-y-auto flex-1 space-y-5" id="editorContainer">
+                
+                <div class="space-y-4 relative p-4 bg-slate-50 border border-slate-200 rounded-md">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="w-2 h-2 rounded-full bg-slate-700"></span>
+                        <h3 class="text-xs font-bold text-slate-800 tracking-wider">01. 基本信息 (固定顶置)</h3>
+                    </div>
+                    
+                    <div class="mb-1 flex items-center justify-between border-b border-slate-200 pb-3">
+                        <span class="text-xs font-medium text-slate-600">个人照片 (可选)</span>
+                        <div class="flex items-center gap-2">
+                            <input type="file" id="inputAvatar" accept="image/*" onchange="handleAvatar(this)" class="w-44 text-[10px] file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-medium file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300 cursor-pointer">
+                            <button onclick="removeAvatar()" class="text-[10px] text-red-500 hover:underline hidden" id="btnRemoveAvatar">移除</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-1">姓名</label>
+                            <input type="text" id="inName" oninput="updateBasic()" class="w-full border border-slate-200 rounded px-2.5 py-1.5 text-sm text-slate-800" placeholder="请输入姓名">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-1">求职意向</label>
+                            <input type="text" id="inJob" oninput="updateBasic()" class="w-full border border-slate-200 rounded px-2.5 py-1.5 text-sm text-slate-800" placeholder="请输入意向岗位">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-1">联系电话</label>
+                            <input type="text" id="inPhone" oninput="updateBasic()" class="w-full border border-slate-200 rounded px-2.5 py-1.5 text-sm text-slate-800" placeholder="请输入电话号码">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-1">电子邮箱</label>
+                            <input type="email" id="inEmail" oninput="updateBasic()" class="w-full border border-slate-200 rounded px-2.5 py-1.5 text-sm text-slate-800" placeholder="请输入常用邮箱">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-1">出生年月</label>
+                            <input type="text" id="inBirth" oninput="updateBasic()" class="w-full border border-slate-200 rounded px-2.5 py-1.5 text-sm text-slate-800" placeholder="如：1998.05">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-1">意向城市 / 状态</label>
+                            <input type="text" id="inStatus" oninput="updateBasic()" class="w-full border border-slate-200 rounded px-2.5 py-1.5 text-sm text-slate-800" placeholder="如：北京 | 随时到岗">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dynamicModulesEditor" class="space-y-4"></div>
+
+                <button onclick="addModule()" class="w-full py-3 border-2 border-dashed border-slate-300 rounded-md text-slate-500 font-medium text-sm hover:border-slate-400 hover:text-slate-700 transition-colors flex items-center justify-center gap-2 cursor-pointer bg-white shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    新增自定义简历板块
+                </button>
+            </div>
+        </aside>
+
+        <section class="flex justify-center items-start overflow-x-auto pb-10">
+            <div id="resumeCanvas" class="resume-container">
+                
+                <div class="flex justify-between items-end border-b-2 border-slate-800 pb-5 mb-6 avoid-break">
+                    <div class="flex items-center gap-6">
+                        <div id="viewAvatarContainer" class="hidden w-[24mm] h-[33mm] bg-slate-100 shrink-0 shadow-sm border border-slate-200 rounded-sm overflow-hidden">
+                            <img id="viewAvatar" src="" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <div class="flex items-baseline gap-4 mb-2">
+                                <h1 id="outName" class="text-[30px] font-black text-slate-900 tracking-[3px]"></h1>
+                            </div>
+                            <div id="outJobWrapper" class="hidden text-[12px] font-bold text-slate-700 tracking-widest uppercase bg-slate-100 inline-block px-3 py-1 rounded-sm border border-slate-200">
+                                求职意向：<span id="outJob"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-[12px] text-slate-600 leading-relaxed text-right font-medium">
+                        <div id="outPhoneRow" class="hidden flex items-center justify-end gap-1.5"><svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg> <span id="outPhone"></span></div>
+                        <div id="outEmailRow" class="hidden flex items-center justify-end gap-1.5 mt-0.5"><svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg> <span id="outEmail"></span></div>
+                        <div id="outBirthRow" class="hidden flex items-center justify-end gap-1.5 mt-0.5"><svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg> <span id="outBirth"></span></div>
+                        <div id="outStatusRow" class="hidden flex items-center justify-end gap-1.5 mt-0.5"><svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg> <span id="outStatus"></span></div>
+                    </div>
+                </div>
+
+                <div id="dynamicModulesPreview"></div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * 状态驱动数据模型 (无预填默认数据，保留干净的输入流)
+         */
+        let modules = [
+            { id: generateId(), title: '教育背景', enTitle: 'EDUCATION', content: '' },
+            { id: generateId(), title: '工作经历', enTitle: 'EXPERIENCE', content: '' },
+            { id: generateId(), title: '技能与荣誉', enTitle: 'SKILLS & AWARDS', content: '' },
+            { id: generateId(), title: '自我评价', enTitle: 'EVALUATION', content: '' }
+        ];
+
+        function generateId() {
+            return 'mod_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        /**
+         * 渲染引擎：构建左侧工作面板
+         */
+        function renderEditor() {
+            const container = document.getElementById('dynamicModulesEditor');
+            container.innerHTML = '';
+
+            modules.forEach((mod, index) => {
+                const isFirst = index === 0;
+                const isLast = index === modules.length - 1;
+
+                const modHtml = `
+                    <div class="border border-slate-200 rounded-md bg-white shadow-sm" id="editor_${mod.id}">
+                        <div class="bg-slate-50 px-3 py-2 border-b border-slate-200 flex justify-between items-center rounded-t-md">
+                            <div class="flex items-center gap-2 flex-1">
+                                <span class="text-xs text-slate-400 font-bold">${index + 1}.</span>
+                                <input type="text" value="${mod.title}" oninput="updateModTitle('${mod.id}', this.value)" class="bg-transparent border-none text-xs font-bold text-slate-800 w-32 focus:ring-0 p-0" placeholder="模块名称">
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button onclick="toggleBold('${mod.id}')" class="p-1 text-xs font-black rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 px-2 mr-2 cursor-pointer transition-all flex items-center gap-1" title="鼠标拖拽选中下方文本后，点击加粗/取消加粗">
+                                    <span>B</span><span class="text-[9px] text-slate-400 font-normal">加粗选区</span>
+                                </button>
+                                <button onclick="moveModule(${index}, -1)" class="p-1 rounded hover:bg-slate-200 cursor-pointer ${isFirst ? 'opacity-20 cursor-not-allowed' : ''}" ${isFirst ? 'disabled' : ''}>
+                                    <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+                                </button>
+                                <button onclick="moveModule(${index}, 1)" class="p-1 rounded hover:bg-slate-200 cursor-pointer ${isLast ? 'opacity-20 cursor-not-allowed' : ''}" ${isLast ? 'disabled' : ''}>
+                                    <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="w-px h-3 bg-slate-300 mx-1"></div>
+                                <button onclick="deleteModule('${mod.id}')" class="p-1 rounded text-red-500 hover:bg-red-50 cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="p-3">
+                            <textarea id="textarea_${mod.id}" oninput="updateModContent('${mod.id}', this.value)" rows="5" class="w-full border border-slate-200 rounded px-2.5 py-2 text-xs text-slate-700 leading-relaxed font-mono" placeholder="请填写内容。支持使用 · 开头生成列表；使用空格分隔可实现多端对齐。输入如 2018.08-2022.06 等起止时间会自动加粗。"></textarea>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', modHtml);
+                container.querySelector(`#textarea_${mod.id}`).value = mod.content;
+            });
+        }
+
+        /**
+         * 核心富文本无损解析引擎（处理手动加粗标记、时间自识别与多端自适应）
+         */
+        function parseRichText(text) {
+            if (!text) return '';
+            
+            // 1. 进行基础 HTML 特殊字符安全转义，防止破坏 DOM 结构
+            let html = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            
+            // 2. 智能捕获各类起止时间并赋予高亮类名 (支持点、斜杠、横杠、全角半角及“至今”)
+            // 正则匹配：如 2013.09—2017.06, 2018-08 至 2020-03, 2022/07-至今
+            const dateRegex = /\b\d{4}[.\-/年]\d{1,2}(?:月)?\s*[\-—~～至]+\s*(?:\d{4}[.\-/年]\d{1,2}(?:月)?|至今|现在|当前)\b/g;
+            html = html.replace(dateRegex, '<span class="auto-date-highlight">$&</span>');
+            
+            // 3. 翻译手动标记：将 **文本** 解析为标准的加粗标签
+            html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>');
+            
+            return html;
+        }
+
+        /**
+         * 渲染引擎：构建右侧A4纸画布
+         */
+        function renderPreview() {
+            const container = document.getElementById('dynamicModulesPreview');
+            container.innerHTML = '';
+
+            modules.forEach(mod => {
+                if (!mod.content || mod.content.trim() === '') return; 
+
+                const sectionDiv = document.createElement('div');
+                sectionDiv.className = 'mb-6 avoid-break';
+                
+                // 根据模板名称自动补全对应的英文标识
+                let enTitle = mod.title === '教育背景' ? 'EDUCATION' : 
+                              mod.title === '工作经历' ? 'EXPERIENCE' : 
+                              mod.title === '技能与荣誉' ? 'SKILLS & AWARDS' : 
+                              mod.title === '自我评价' ? 'EVALUATION' : 'PORTFOLIO';
+
+                sectionDiv.innerHTML = `
+                    <h2 class="section-title">${mod.title} <span class="ml-2 font-normal text-[10px] text-slate-400 tracking-wider">${enTitle}</span></h2>
+                    <div class="text-[12px] leading-[1.8] text-slate-700 section-content space-y-1"></div>
+                `;
+
+                const contentDiv = sectionDiv.querySelector('.section-content');
+                const lines = mod.content.split('\n');
+
+                lines.forEach(line => {
+                    const p = document.createElement('div');
+                    const t = line.trim();
+                    
+                    if (t === '') {
+                        p.className = 'h-1'; 
+                    } 
+                    // 处理复合型标题行（如：时间 公司 岗位 采用多空格分隔时自动两端分布对齐）
+                    else if (t.includes('  ')) {
+                        p.className = 'flex justify-between items-center font-medium text-slate-900 mt-2 mb-1 text-[12.5px] avoid-break';
+                        const parts = t.split(/  +/); 
+                        if(parts.length > 1) {
+                            p.innerHTML = `<span>${parseRichText(parts[0])}</span><span class="text-right text-slate-700">${parseRichText(parts[parts.length-1])}</span>`;
+                        } else {
+                            p.innerHTML = parseRichText(t);
+                        }
+                    } 
+                    // 处理传统列表符号点（如：· 负责核心产品线的研发）
+                    else if (t.startsWith('·') || t.startsWith('-')) {
+                        p.className = 'flex items-start pl-1 text-slate-600 text-justify';
+                        const cleanContent = t.substring(1).trim();
+                        p.innerHTML = `<span class="text-slate-400 mr-2 mt-[7px] shrink-0 inline-block w-1 h-1 bg-slate-400 rounded-full"></span><span class="w-full">${parseRichText(cleanContent)}</span>`;
+                    } 
+                    // 普通内容文本
+                    else {
+                        p.className = 'text-slate-600 text-justify pl-1';
+                        p.innerHTML = parseRichText(t);
+                    }
+                    contentDiv.appendChild(p);
+                });
+
+                container.appendChild(sectionDiv);
+            });
+        }
+
+        // --- 核心交互逻辑控制 ---
+
+        /**
+         * 智能加粗/取消加粗 选中文本函数
+         */
+        function toggleBold(id) {
+            const textarea = document.getElementById('textarea_' + id);
+            if (!textarea) return;
+            
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            
+            const selectedText = text.substring(start, end);
+            if (!selectedText) {
+                alert("请先用鼠标在输入框中选中需要加粗或取消加粗的文字");
+                return;
+            }
+            
+            let newText;
+            // 边界情况：如果选中的内容已经是被 ** 包裹的，则视为“取消加粗”
+            if (selectedText.startsWith('**') && selectedText.endsWith('**')) {
+                newText = text.substring(0, start) + selectedText.slice(2, -2) + text.substring(end);
+                textarea.value = newText;
+                textarea.setSelectionRange(start, end - 4);
+            } else {
+                // 否则，视为“追加加粗”
+                newText = text.substring(0, start) + '**' + selectedText + '**' + text.substring(end);
+                textarea.value = newText;
+                textarea.setSelectionRange(start, end + 4);
+            }
+            
+            // 同步回状态池并触发画布刷新
+            updateModContent(id, textarea.value);
+            textarea.focus();
+        }
+
+        function updateBasic() {
+            const fields = ['Name', 'Job', 'Phone', 'Email', 'Birth', 'Status'];
+            fields.forEach(f => {
+                const val = document.getElementById('in' + f).value.trim();
+                document.getElementById('out' + f).innerText = val;
+                
+                // 边界优化：无内容时隐藏右侧小图标及容器，保持版面干净
+                const rowEl = document.getElementById('out' + f + 'Row') || document.getElementById('out' + f + 'Wrapper');
+                if(rowEl) {
+                    if(val) rowEl.classList.remove('hidden');
+                    else rowEl.classList.add('hidden');
+                }
+            });
+        }
+
+        function updateModTitle(id, val) {
+            const mod = modules.find(m => m.id === id);
+            if (mod) {
+                mod.title = val;
+                renderPreview(); // 优化：仅渲染右侧，防止左侧重新构筑导致输入框丢失光标焦点
+            }
+        }
+
+        function updateModContent(id, val) {
+            const mod = modules.find(m => m.id === id);
+            if (mod) {
+                mod.content = val;
+                renderPreview(); 
+            }
+        }
+
+        function moveModule(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= modules.length) return;
+            
+            const temp = modules[index];
+            modules[index] = modules[newIndex];
+            modules[newIndex] = temp;
+            
+            renderEditor();
+            renderPreview();
+        }
+
+        function deleteModule(id) {
+            if(confirm('确认要移除该简历板块吗？内容清除后无法找回。')) {
+                modules = modules.filter(m => m.id !== id);
+                renderEditor();
+                renderPreview();
+            }
+        }
+
+        function addModule() {
+            modules.push({
+                id: generateId(),
+                title: '自定义新板块',
+                enTitle: 'NEW SECTION',
+                content: ''
+            });
+            renderEditor();
+            renderPreview();
+            
+            const editorContainer = document.getElementById('editorContainer');
+            editorContainer.scrollTop = editorContainer.scrollHeight;
+        }
+
+        function handleAvatar(input) {
+            const container = document.getElementById('viewAvatarContainer');
+            const img = document.getElementById('viewAvatar');
+            const btnRemove = document.getElementById('btnRemoveAvatar');
+            
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    img.src = e.target.result;
+                    container.classList.remove('hidden');
+                    btnRemove.classList.remove('hidden');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function removeAvatar() {
+            document.getElementById('inputAvatar').value = '';
+            document.getElementById('viewAvatar').src = '';
+            document.getElementById('viewAvatarContainer').classList.add('hidden');
+            document.getElementById('btnRemoveAvatar').classList.add('hidden');
+        }
+
+        function exportToPDF() {
+            alert("系统将调用浏览器原生的高清矢量引擎导出。\n\n打印窗口弹出后请确认以下首选项设定：\n1. 打印机目标：选择【另存为 PDF】\n2. 纸张尺寸：选择【A4】\n3. 页面布局：选择【纵向】\n4. 页边距：选择【无】或【默认】\n5. 选项勾选：务必勾选【背景图形】以呈现蓝灰质感线段。");
+            setTimeout(() => { window.print(); }, 300);
+        }
+
+        // 初始化加载
+        renderEditor();
+        renderPreview();
+    </script>
+</body>
+</html>
